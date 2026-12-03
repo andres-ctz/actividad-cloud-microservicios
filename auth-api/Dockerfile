@@ -8,7 +8,8 @@ RUN mvn -q package
 FROM eclipse-temurin:21-jre
 WORKDIR /app
 COPY --from=build /app/target/auth-api.jar app.jar
-ENV DB_PATH=/data/auth.db
+ENV DB_ENGINE=sqlite \
+    DB_PATH=/data/auth.db
 RUN mkdir -p /data
 VOLUME /data
 EXPOSE 8001

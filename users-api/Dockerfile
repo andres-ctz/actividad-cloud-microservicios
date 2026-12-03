@@ -3,7 +3,9 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
-ENV DB_PATH=/data/users.db
+ENV DB_ENGINE=sqlite \
+    DB_PATH=/data/users.db \
+    PYTHONUNBUFFERED=1
 RUN mkdir -p /data
 VOLUME /data
 EXPOSE 8000

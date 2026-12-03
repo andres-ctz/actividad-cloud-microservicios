@@ -1,0 +1,52 @@
+{
+  "family": "products-api",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": [
+    "FARGATE"
+  ],
+  "cpu": "512",
+  "memory": "1024",
+  "runtimePlatform": {
+    "cpuArchitecture": "X86_64",
+    "operatingSystemFamily": "LINUX"
+  },
+  "executionRoleArn": "__EXECUTION_ROLE_ARN__",
+  "taskRoleArn": "__TASK_ROLE_ARN__",
+  "containerDefinitions": [
+    {
+      "name": "products-api",
+      "image": "__ACCOUNT_ID__.dkr.ecr.__REGION__.amazonaws.com/products-api:latest",
+      "essential": true,
+      "portMappings": [
+        {
+          "name": "products-api",
+          "containerPort": 8003,
+          "protocol": "tcp",
+          "appProtocol": "http"
+        }
+      ],
+      "environment": [
+        {
+          "name": "DB_ENGINE",
+          "value": "dynamodb"
+        },
+        {
+          "name": "DYNAMODB_TABLE",
+          "value": "products_table"
+        },
+        {
+          "name": "AWS_REGION",
+          "value": "__REGION__"
+        }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/products-api",
+          "awslogs-region": "__REGION__",
+          "awslogs-stream-prefix": "ecs"
+        }
+      }
+    }
+  ]
+}

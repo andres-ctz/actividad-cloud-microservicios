@@ -1,15 +1,7 @@
 const http = require('node:http');
-const { DatabaseSync } = require('node:sqlite');
+const { createStore } = require('./store');
 
-const db = new DatabaseSync(process.env.DB_PATH || '/data/products.db');
-db.exec(`CREATE TABLE IF NOT EXISTS products (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  name TEXT NOT NULL,
-  price REAL NOT NULL,
-  description TEXT,
-  stock INTEGER NOT NULL DEFAULT 0)`);
-
-const find = (id) => db.prepare('SELECT * FROM products WHERE id = ?').get(id);
+const store = createStore();
 
 const send = (res, code, body) => {
   res.writeHead(code, { 'Content-Type': 'application/json' });
@@ -22,36 +14,47 @@ const readBody = (req) => new Promise((resolve) => {
   req.on('end', () => { try { resolve(JSON.parse(data || '{}')); } catch { resolve({}); } });
 });
 
-http.createServer(async (req, res) => {
-  const [, resource, id] = req.url.split('/');
+async function handle(req, res) {
+  const [, resource, rawId] = req.url.split('?')[0].split('/');
+
+  if (resource === 'health' && req.method === 'GET') {
+    return send(res, 200, { status: 'ok', service: 'products-api', db_engine: process.env.DB_ENGINE || 'sqlite' });
+  }
   if (resource !== 'products') return send(res, 404, { error: 'ruta no encontrada' });
 
-  if (!id && req.method === 'GET') return send(res, 200, db.prepare('SELECT * FROM products').all());
+  if (!rawId && req.method === 'GET') return send(res, 200, await store.list());
 
-  if (!id && req.method === 'POST') {
+  if (!rawId && req.method === 'POST') {
     const b = await readBody(req);
     if (!b.name || b.price === undefined) return send(res, 400, { error: 'name y price son obligatorios' });
-    const r = db.prepare('INSERT INTO products (name, price, description, stock) VALUES (?, ?, ?, ?)')
-      .run(b.name, b.price, b.description ?? null, b.stock ?? 0);
-    return send(res, 201, find(r.lastInsertRowid));
+    const created = await store.create({
+      name: b.name, price: Number(b.price), description: b.description ?? null, stock: Number(b.stock ?? 0),
+    });
+    return send(res, 201, created);
   }
 
-  const p = id && find(id);
+  const id = Number(rawId);
+  const p = Number.isInteger(id) && id > 0 ? await store.get(id) : null;
   if (!p) return send(res, 404, { error: 'no encontrado' });
 
   if (req.method === 'GET') return send(res, 200, p);
 
   if (req.method === 'PUT') {
     const b = { ...p, ...(await readBody(req)) };
-    db.prepare('UPDATE products SET name = ?, price = ?, description = ?, stock = ? WHERE id = ?')
-      .run(b.name, b.price, b.description, b.stock, id);
-    return send(res, 200, find(id));
+    return send(res, 200, await store.update(id, b));
   }
 
   if (req.method === 'DELETE') {
-    db.prepare('DELETE FROM products WHERE id = ?').run(id);
+    await store.remove(id);
     return send(res, 200, { message: 'producto eliminado' });
   }
 
   send(res, 405, { error: 'metodo no permitido' });
+}
+
+http.createServer((req, res) => {
+  handle(req, res).catch((e) => {
+    console.error(e);
+    send(res, 500, { error: e.message });
+  });
 }).listen(8003, () => console.log('Products API en puerto 8003'));

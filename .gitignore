@@ -2,3 +2,12 @@ target/
 node_modules/
 __pycache__/
 *.db
+
+# Archivos generados por los scripts de AWS (ARNs, IPs, politicas renderizadas)
+aws/.state/
+
+# Nunca subir credenciales
+.env
+*.pem
+.aws/
+credentials

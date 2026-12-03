@@ -4,6 +4,9 @@ services:
     container_name: users-api
     ports:
       - "8000:8000"
+    environment:
+      DB_ENGINE: sqlite
+      DB_PATH: /data/users.db
     volumes:
       - users-data:/data
     networks:
@@ -15,6 +18,8 @@ services:
     ports:
       - "8001:8001"
     environment:
+      DB_ENGINE: sqlite
+      DB_PATH: /data/auth.db
       USERS_API_URL: http://users-api:8000
     volumes:
       - auth-data:/data
@@ -29,6 +34,8 @@ services:
     ports:
       - "8002:8002"
     environment:
+      DB_ENGINE: sqlite
+      DB_PATH: /data/orders.db
       USERS_API_URL: http://users-api:8000
       PRODUCTS_API_URL: http://products-api:8003
     volumes:
@@ -44,6 +51,9 @@ services:
     container_name: products-api
     ports:
       - "8003:8003"
+    environment:
+      DB_ENGINE: sqlite
+      DB_PATH: /data/products.db
     volumes:
       - products-data:/data
     networks:
