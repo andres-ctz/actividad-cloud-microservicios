@@ -19,7 +19,13 @@ aws ecs create-cluster --cluster-name "$CLUSTER" \
 
 log "Red: VPC por defecto, subredes publicas y grupo de seguridad"
 VPC_ID="$(aws ec2 describe-vpcs --filters Name=isDefault,Values=true --query 'Vpcs[0].VpcId' --output text)"
-[ "$VPC_ID" != "None" ] || { echo "No hay VPC por defecto en $AWS_REGION"; exit 1; }
+if [ "$VPC_ID" = "None" ]; then
+  # Algunas cuentas no tienen VPC por defecto: se crea (gratis, con subredes publicas en cada zona)
+  echo "No hay VPC por defecto en $AWS_REGION: creandola"
+  VPC_ID="$(aws ec2 create-default-vpc --query Vpc.VpcId --output text)"
+  aws ec2 wait vpc-available --vpc-ids "$VPC_ID"
+  sleep 10   # las subredes por defecto tardan unos segundos en aparecer
+fi
 # us-east-1e no admite Fargate, por eso se excluye
 SUBNETS="$(aws ec2 describe-subnets --filters Name=vpc-id,Values="$VPC_ID" Name=default-for-az,Values=true \
   --query "Subnets[?AvailabilityZone!='us-east-1e'].SubnetId" --output text | tr '\t' ',')"

@@ -22,6 +22,6 @@ done
 log "Verificacion: imagenes disponibles en ECR"
 for s in "${SERVICES[@]}"; do
   aws ecr describe-images --repository-name "$s" \
-    --query 'imageDetails[].{Repositorio:repositoryName,Tags:join(`,`,imageTags),Subida:imagePushedAt,Bytes:imageSizeInBytes}' \
+    --query 'imageDetails[?imageTags].{Repositorio:repositoryName,Tags:join(`,`,imageTags),Subida:imagePushedAt,Bytes:imageSizeInBytes}' \
     --output table
 done
